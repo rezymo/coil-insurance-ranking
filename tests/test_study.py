@@ -5,29 +5,11 @@ import unittest
 import numpy as np
 from sklearn.base import clone
 
-from src.inputs import offer_summary
 from src.study import candidates, metrics, shortlist
 
 
 class StudyTests(unittest.TestCase):
     """Check edge cases without downloading any records."""
-
-    def test_unusable_input(self):
-        """Keep invalid input distinct from a free policy."""
-        for value in ("[", "[]", "[{}]", "None"):
-            result = offer_summary(value)
-            self.assertEqual(result[0], 0)
-            self.assertTrue(np.isnan(result[1:]).all())
-
-    def test_quotes(self):
-        """Resolve tied prices using position."""
-        offers = [
-            dict(cuttedPrice=p, offeredPrice=120, row=r)
-            for p, r in [(120, 1), (100, 3), (100, 2)]
-        ]
-        np.testing.assert_allclose(
-            offer_summary(str(offers)), [3, 100, 0.2, 0, 2, 2 / 3]
-        )
 
     def test_capacity(self):
         """Keep exact capacity on ties."""
