@@ -1,14 +1,32 @@
-# Insurance purchase prediction
+# Ranking insurance customers under a review budget
 
-**With 500 reviews, how many policyholders can we find?**
+[Notebook](insurance.ipynb) · [Model comparison](reports/validation.csv) · [Capacity experiment](reports/capacity.csv) · [Error analysis](reports/errors.csv) · [Tests](tests/test_study.py)
 
-On the COIL 2000 test set, a random forest found **84 of 238** caravan policyholders in its first 500 records. A random list of the same size would contain about **30**. The catch is who gets left out. Among 66 policyholders without car insurance, the list reached just three.
+On COIL 2000, a team can review 500 of 4,000 records. **How many caravan policyholders can it identify, and who gets overlooked?** The target describes existing cover. There is no date for a future purchase.
 
-[Executed notebook](insurance.ipynb) · [Data and attribution](data/README.md) · [Validation scores](reports/validation.csv) · [Holdout errors](reports/errors.csv)
+![Policyholders found as review capacity increases, compared with random selection](reports/capacity.png)
 
-## What is being predicted?
+| Reviews | Found by the forest | Expected at random | Share of all 238 policyholders found |
+|---:|---:|---:|---:|
+| 100 | 25 | 5.95 | 10.5% |
+| 250 | 54 | 14.88 | 22.7% |
+| **500** | **84** | **29.75** | **35.3%** |
+| 750 | 109 | 44.63 | 45.8% |
+| 1,000 | 127 | 59.50 | 53.4% |
+| 1,500 | 167 | 89.25 | 70.2% |
 
-The public experiment ranks 4,000 customers by whether they already hold caravan insurance. There is no timestamp for a future purchase. A separate study uses confidential quote sessions with a purchase label and a chronological split. The code for both is in [src](src). Only the public experiment and its results appear here.
+The first 500 reviews found 84 policyholders. The next 500 added 43. The curve uses the same frozen ranking at every budget. Only the 500-record budget was fixed before test evaluation.
+
+## From data to decision
+
+| Step | What gets checked |
+|---|---|
+| [Data preparation](src/inputs.py) | Verify the source archive, keep the official split and distinguish repeated profiles from known duplicate customers. |
+| Feature engineering | Count distinct products and total policies, removing two unordered area codes. |
+| [Model selection](src/study.py) | Compare five pipelines on the same validation set. Fit scaling, imputation and feature selection on training rows only. |
+| [Feature removal](reports/ablation.csv) | Refit without postcode features to measure what the portfolio alone can recover. |
+| [Holdout assessment](reports/holdout.csv) | Check ranking, calibration, review yield and uncertainty over 500 bootstrap samples. |
+| [Error analysis](reports/errors.csv) | Count missed cases separately for customers with and without car insurance. |
 
 ## Choosing a model
 
@@ -42,10 +60,6 @@ PPERSAUT is the contribution band for car insurance. Shuffling it produced the l
 ![Average precision loss after shuffling each of seven inputs](reports/importance.png)
 
 I would next test whether reserving some review slots for customers without car insurance improves coverage at an acceptable cost in total hits. That rule needs fresh evaluation because the test errors suggested it.
-
-## What about pricing?
-
-The confidential analysis compares conversion and benefit per input across groups, both pooled and with equal day weights. The aggregates do not establish how prices were assigned. A ranking model cannot tell us what the same customer would have done at a different price. No optimal price is claimed.
 
 ## Reproduce the public run
 
